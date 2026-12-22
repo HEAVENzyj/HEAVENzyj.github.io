@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>销售数据看板</title>
+    <script src="https://registry.npmmirror.com/echarts/5.5.0/files/dist/echarts.min.js"></script>
+    <script>
+        if (typeof echarts === 'undefined') {
+            document.write('<script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"><\/script>');
+        }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f0f2f5;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .dashboard-container {
+            max-width: 1440px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.04);
+            padding: 32px 32px 28px;
+            transition: all 0.2s;
+        }
+        .header-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .title-area h1 {
+            font-size: 28px;
+            font-weight: 600;
+            color: #1e293b;
+            letter-spacing: -0.01em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .title-area h1::before {
+            content: '';
+            display: inline-block;
+            width: 5px;
+            height: 28px;
+            background: linear-gradient(180deg, #4f46e5, #7c3aed);
+            border-radius: 4px;
+            margin-right: 4px;
+        }
+        .title-area .subtitle {
+            font-size: 14px;
+            color: #64748b;
+            margin-top: 6px;
+            font-weight: 400;
+            letter-spacing: 0.3px;
+        }
+        .date-badge {
+            background: #f1f5f9;
+            border-radius: 40px;
+            padding: 8px 20px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #334155;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+        .date-badge i {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background: #4f46e5;
+            border-radius: 50%;
+            opacity: 0.8;
+        }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+        .kpi-card {
+            background: #ffffff;
+            border: 1px solid #eaeeef;
+            border-radius: 18px;
+            padding: 20px 22px;
+            transition: all 0.25 ease;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+            position: relative;
+            overflow: hidden;
+        }
+        .kpi-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, #4f46e5, #818cf8);
+            opacity: 0.7;
+        }
+        .kpi-card:hover {
+            box-shadow: 0 12px 24px rgba(79, 70, 229, 0.08);
+            transform: translateY(-2px);
+            border-color: #cbd5e1;
+        }
+        .kpi-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #64748b;
+            letter-spacing: 0.3px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .kpi-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.2;
+            margin-bottom: 6px;
+        }
+        .kpi-trend {
+            font-size: 12px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .trend-up {
+            color: #059669;
+            background: #ecfdf5;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .trend-neutral {
+            color: #6b7280;
+            background: #f3f4f6;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+        .chart-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 8px;
+        }
+        .chart-card {
+            background: #ffffff;
+            border-radius: 18px;
+            border: 1px solid #eef2f6;
+            padding: 18px 16px 6px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+            transition: border-color 0.2s;
+        }
+        .chart-card:hover {
+            border-color: #d9e2e8;
+        }
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+            padding: 0 8px;
+        }
+        .chart-header h3 {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1e293b;
+            letter-spacing: -0.01em;
+        }
+        .chart-header span {
+            font-size: 12px;
+            color: #94a3b8;
+            background: #f8fafc;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 400;
+        }
+        .chart-box {
+            width: 100%;
+            height: 260px;
+        }
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        .footer-note {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 24px;
+            font-size: 12px;
+            color: #94a3b8;
+            border-top: 1px solid #eef2f6;
+            padding-top: 16px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .footer-note .legend-dots {
+            display: flex;
+            gap: 18px;
+        }
+        .dot-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        @media (max-width: 1024px) {
+            .dashboard-container {
+                padding: 24px 20px;
+            }
+            .kpi-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 14px;
+            }
+            .kpi-value {
+                font-size: 26px;
+            }
+            .chart-grid {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+            .chart-box {
+                height: 240px;
+            }
+        }
+        @media (max-width: 640px) {
+            body {
+                padding: 10px;
+            }
+            .dashboard-container {
+                padding: 18px 14px;
+                border-radius: 18px;
+            }
+            .header-section {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .title-area h1 {
+                font-size: 22px;
+            }
+            .kpi-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 12px;
+            }
+            .kpi-card {
+                padding: 16px 14px;
+            }
+            .kpi-value {
+                font-size: 22px;
+            }
+            .chart-box {
+                height: 200px;
+            }
+            .footer-note {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <div class="header-section">
+            <div class="title-area">
+                <h1>销售数据看板</h1>
+                <div class="subtitle">月度区域销售趋势 & 产品结构概览 · 2026年 9月-11月</div>
+            </div>
+            <div class="date-badge">
+                <i></i> 数据更新至 2026-11-30
+            </div>
+        </div>
+
+        <!-- KPI 指标区 -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">总销售额（万元）</div>
+                <div class="kpi-value">2,741</div>
+                <div class="kpi-trend"><span class="trend-up">▲ 7.4%</span> 环比上月</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">总订单量</div>
+                <div class="kpi-value">12,070</div>
+                <div class="kpi-trend"><span class="trend-up">▲ 5.8%</span> 环比上月</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">平均客单价（万元）</div>
+                <div class="kpi-value">0.227</div>
+                <div class="kpi-trend"><span class="trend-up">▲ 1.2%</span> 对比上月</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">最高同比增长</div>
+                <div class="kpi-value">12%</div>
+                <div class="kpi-trend"><span class="trend-neutral">西南区域·11月</span></div>
+            </div>
+        </div>
+
+        <!-- 图表区 -->
+        <div class="chart-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3>区域销售额趋势</h3>
+                    <span>万元</span>
+                </div>
+                <div id="chart-trend" class="chart-box"></div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3>产品线占比</h3>
+                    <span>2026-11</span>
+                </div>
+                <div id="chart-pie" class="chart-box"></div>
+            </div>
+            <div class="chart-card full-width">
+                <div class="chart-header">
+                    <h3>订单数 & 同比增长</h3>
+                    <span>区域对比</span>
+                </div>
+                <div id="chart-bar" class="chart-box" style="height: 280px;"></div>
+            </div>
+        </div>
+
+        <div class="footer-note">
+            <div class="legend-dots">
+                <div class="dot-item"><span class="dot" style="background:#4f46e5;"></span> 华东</div>
+                <div class="dot-item"><span class="dot" style="background:#f97316;"></span> 华南</div>
+                <div class="dot-item"><span class="dot" style="background:#10b981;"></span> 华北</div>
+                <div class="dot-item"><span class="dot" style="background:#8b5cf6;"></span> 西南</div>
+            </div>
+            <div>数据来源：销售管理系统 · 单位：万元 / 单</div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            function initCharts() {
+                if (typeof echarts === 'undefined') {
+                    setTimeout(initCharts, 100);
+                    return;
+                }
+
+                var chartTrend = echarts.init(document.getElementById('chart-trend'));
+                var chartPie = echarts.init(document.getElementById('chart-pie'));
+                var chartBar = echarts.init(document.getElementById('chart-bar'));
+
+                var months = ['2026-09', '2026-10', '2026-11'];
+                var regions = ['华东', '华南', '华北', '西南'];
+
+                var salesData = {
+                    '华东': [285, 301, 320],
+                    '华南': [231, 248, 260],
+                    '华北': [198, 205, 210],
+                    '西南': [132, 141, 150]
+                };
+
+                var orderData = {
+                    '华东': [1240, 1310, 1380],
+                    '华南': [980, 1010, 1060],
+                    '华北': [870, 900, 920],
+                    '西南': [610, 650, 690]
+                };
+
+                var yoyData = {
+                    '华东': [8, 9, 9],
+                    '华南': [5, 6, 7],
+                    '华北': [2, 3, 3],
+                    '西南': [11, 10, 12]
+                };
+
+                var colors = {
+                    '华东': '#4f46e5',
+                    '华南': '#f97316',
+                    '华北': '#10b981',
+                    '西南': '#8b5cf6'
+                };
+
+                // 1. 折线图：区域销售额趋势
+                var seriesTrend = regions.map(function(region) {
+                    return {
+                        name: region,
+                        type: 'line',
+                        smooth: true,
+                        symbol: 'circle',
+                        symbolSize: 7,
+                        lineStyle: { width: 2.5, color: colors[region] },
+                        itemStyle: { color: colors[region] },
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: colors[region] + '30' },
+                                { offset: 1, color: colors[region] + '05' }
+                            ])
+                        },
+                        data: salesData[region],
+                        emphasis: { focus: 'series' }
+                    };
+                });
+
+                chartTrend.setOption({
+                    tooltip: {
+                        trigger: 'axis',
+                        backgroundColor: 'rgba(255,255,255,0.96)',
+                        borderColor: '#e2e8f0',
+                        borderWidth: 1,
+                        textStyle: { color: '#1e293b', fontSize: 12 },
+                        axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(79,70,229,0.04)' } }
+                    },
+                    legend: {
+                        bottom: 0,
+                        left: 'center',
+                        icon: 'circle',
+                        itemWidth: 8,
+                        itemHeight: 8,
+                        textStyle: { color: '#475569', fontSize: 11, fontWeight: 500 }
+                    },
+                    grid: { left: '6%', right: '5%', top: '12%', bottom: '16%', containLabel: true },
+                    xAxis: {
+                        type: 'category',
+                        boundaryGap: false,
+                        data: months,
+                        axisLine: { lineStyle: { color: '#e2e8f0' } },
+                        axisTick: { show: false },
+                        axisLabel: { color: '#64748b', fontSize: 11, fontWeight: 500 }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        name: '万元',
+                        nameTextStyle: { color: '#94a3b8', fontSize: 11, fontWeight: 400 },
+                        splitLine: { lineStyle: { color: '#f1f5f9', type: 'dashed' } },
+                        axisLabel: { color: '#64748b', fontSize: 11 }
+                    },
+                    series: seriesTrend
+                });
+
+                // 2. 环形图：产品占比
+                chartPie.setOption({
+                    tooltip: {
+                        trigger: 'item',
+                        backgroundColor: 'rgba(255,255,255,0.96)',
+                        borderColor: '#e2e8f0',
+                        borderWidth: 1,
+                        textStyle: { color: '#1e293b', fontSize: 12 },
+                        formatter: '{b}: {d}%'
+                    },
+                    legend: {
+                        bottom: 0,
+                        left: 'center',
+                        icon: 'circle',
+                        itemWidth: 8,
+                        itemHeight: 8,
+                        textStyle: { color: '#475569', fontSize: 11, fontWeight: 500 }
+                    },
+                    series: [{
+                        name: '产品占比',
+                        type: 'pie',
+                        radius: ['48%', '72%'],
+                        center: ['50%', '45%'],
+                        avoidLabelOverlap: false,
+                        itemStyle: {
+                            borderRadius: 8,
+                            borderColor: '#ffffff',
+                            borderWidth: 2
+                        },
+                        label: {
+                            show: true,
+                            position: 'outside',
+                            formatter: '{b}\n{d}%',
+                            color: '#334155',
+                            fontSize: 11,
+                            fontWeight: 500,
+                            lineHeight: 18
+                        },
+                        labelLine: {
+                            length: 14,
+                            length2: 12,
+                            lineStyle: { color: '#cbd5e1', width: 1.2 }
+                        },
+                        emphasis: {
+                            scale: true,
+                            label: { fontWeight: 600 }
+                        },
+                        data: [
+                            { value: 45, name: 'A 类', itemStyle: { color: '#4f46e5' } },
+                            { value: 35, name: 'B 类', itemStyle: { color: '#f97316' } },
+                            { value: 20, name: 'C 类', itemStyle: { color: '#10b981' } }
+                        ]
+                    }]
+                });
+
+                // 3. 柱状图：订单数 + 同比增长折线（区域对比）
+                var barSeries = {
+                    name: '订单数',
+                    type: 'bar',
+                    barWidth: '50%',
+                    itemStyle: {
+                        borderRadius: [6, 6, 0, 0],
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: '#4f46e5' },
+                            { offset: 1, color: '#818cf8' }
+                        ])
+                    },
+                    data: [
+                        orderData['华东'][2],
+                        orderData['华南'][2],
+                        orderData['华北'][2],
+                        orderData['西南'][2]
+                    ],
+                    label: {
+                        show: true,
+                        position: 'top',
+                        color: '#1e293b',
+                        fontSize: 11,
+                        fontWeight: 500
+                    }
+                };
+
+                var lineSeries = {
+                    name: '同比增长 (%)',
+                    type: 'line',
+                    smooth: true,
+                    yAxisIndex: 1,
+                    symbol: 'circle',
+                    symbolSize: 9,
+                    lineStyle: { width: 2.5, color: '#f59e0b' },
+                    itemStyle: { color: '#f59e0b', borderColor: '#ffffff', borderWidth: 2 },
+                    data: [
+                        yoyData['华东'][2],
+                        yoyData['华南'][2],
+                        yoyData['华北'][2],
+                        yoyData['西南'][2]
+                    ],
+                    label: {
+                        show: true,
+                        position: 'top',
+                        color: '#b45309',
+                        fontSize: 10,
+                        fontWeight: 500,
+                        formatter: '{c}%'
+                    }
+                };
+
+                chartBar.setOption({
+                    tooltip: {
+                        trigger: 'axis',
+                        backgroundColor: 'rgba(255,255,255,0.96)',
+                        borderColor: '#e2e8f0',
+                        borderWidth: 1,
+                        textStyle: { color: '#1e293b', fontSize: 12 },
+                        axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(79,70,229,0.05)' } }
+                    },
+                    legend: {
+                        top: 0,
+                        right: '5%',
+                        icon: 'roundRect',
+                        itemWidth: 10,
+                        itemHeight: 6,
+                        textStyle: { color: '#475569', fontSize: 11, fontWeight: 500 }
+                    },
+                    grid: { left: '5%', right: '6%', top: '18%', bottom: '10%', containLabel: true },
+                    xAxis: {
+                        type: 'category',
+                        data: ['华东', '华南', '华北', '西南'],
+                        axisLine: { lineStyle: { color: '#e2e8f0' } },
+                        axisTick: { show: false },
+                        axisLabel: { color: '#475569', fontSize: 12, fontWeight: 500 }
+                    },
+                    yAxis: [
+                        {
+                            type: 'value',
+                            name: '订单数',
+                            nameTextStyle: { color: '#94a3b8', fontSize: 11 },
+                            splitLine: { lineStyle: { color: '#f1f5f9', type: 'dashed' } },
+                            axisLabel: { color: '#64748b', fontSize: 11 }
+                        },
+                        {
+                            type: 'value',
+                            name: '同比增长 (%)',
+                            nameTextStyle: { color: '#94a3b8', fontSize: 11 },
+                            splitLine: { show: false },
+                            axisLabel: { color: '#64748b', fontSize: 11, formatter: '{value}%' },
+                            max: 20
+                        }
+                    ],
+                    series: [barSeries, lineSeries]
+                });
+
+                window.addEventListener('resize', function() {
+                    chartTrend.resize();
+                    chartPie.resize();
+                    chartBar.resize();
+                });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initCharts);
+            } else {
+                initCharts();
+            }
+        })();
+    </script>
+</body>
+</html>
