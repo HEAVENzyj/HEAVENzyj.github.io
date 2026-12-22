@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>销售数据分析看板</title>
+    <script src="https://registry.npmmirror.com/echarts/5.5.0/files/dist/echarts.min.js"></script>
+    <script>
+        if (typeof echarts === 'undefined') {
+            document.write('<script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"><\/script>');
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; }
+        body { background: linear-gradient(135deg, #0f2027, #203a43, #2c5364); min-height: 100vh; color: #e0e6ed; padding: 20px; }
+        .dashboard-container { max-width: 1400px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 24px; padding: 20px; background: rgba(255,255,255,0.05); border-radius: 12px; border-bottom: 2px solid #00d4ff; }
+        header h1 { font-size: 26px; color: #ffffff; letter-spacing: 2px; }
+        header p { margin-top: 8px; color: #8ba3b8; font-size: 14px; }
+        .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+        .kpi-card { background: rgba(255,255,255,0.06); border-radius: 12px; padding: 18px; text-align: center; border: 1px solid rgba(255,255,255,0.08); transition: transform 0.3s; }
+        .kpi-card:hover { transform: translateY(-4px); background: rgba(0,212,255,0.08); }
+        .kpi-card .kpi-title { font-size: 13px; color: #8ba3b8; margin-bottom: 8px; }
+        .kpi-card .kpi-value { font-size: 28px; font-weight: bold; color: #00d4ff; }
+        .kpi-card .kpi-sub { font-size: 12px; margin-top: 6px; color: #4ade80; }
+        .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .chart-card { background: rgba(255,255,255,0.05); border-radius: 12px; padding: 16px; border: 1px solid rgba(255,255,255,0.08); }
+        .chart-card h3 { font-size: 15px; color: #a8c5d8; margin-bottom: 10px; padding-left: 10px; border-left: 3px solid #00d4ff; }
+        .chart { width: 100%; height: 320px; }
+        .wide { grid-column: span 2; }
+        footer { text-align: center; margin-top: 20px; color: #5a7184; font-size: 12px; }
+        @media (max-width: 900px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } .chart-grid { grid-template-columns: 1fr; } .wide { grid-column: span 1; } }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <header>
+            <h1>销售数据分析看板</h1>
+            <p>数据周期：2026年9月 - 2026年11月 | 覆盖区域：华东 / 华南 / 华北 / 西南</p>
+        </header>
+
+        <div class="kpi-row">
+            <div class="kpi-card"><div class="kpi-title">总销售额（万元）</div><div class="kpi-value" id="kpi1">0</div><div class="kpi-sub">较上期持续增长</div></div>
+            <div class="kpi-card"><div class="kpi-title">总订单数</div><div class="kpi-value" id="kpi2">0</div><div class="kpi-sub">环比稳步提升</div></div>
+            <div class="kpi-card"><div class="kpi-title">平均同比增长</div><div class="kpi-value" id="kpi3">0%</div><div class="kpi-sub">全区域正增长</div></div>
+            <div class="kpi-card"><div class="kpi-title">平均客单价（元）</div><div class="kpi-value" id="kpi4">0</div><div class="kpi-sub">销售额 / 订单数</div></div>
+        </div>
+
+        <div class="chart-grid">
+            <div class="chart-card wide">
+                <h3>各区域月度销售额趋势（万元）</h3>
+                <div class="chart" id="chart1"></div>
+            </div>
+            <div class="chart-card">
+                <h3>各区域订单数对比</h3>
+                <div class="chart" id="chart2"></div>
+            </div>
+            <div class="chart-card">
+                <h3>产品销售占比</h3>
+                <div class="chart" id="chart3"></div>
+            </div>
+            <div class="chart-card wide">
+                <h3>各区域同比增长率（%）</h3>
+                <div class="chart" id="chart4"></div>
+            </div>
+            <div class="chart-card wide">
+                <h3>11月各区域销售额与客单价</h3>
+                <div class="chart" id="chart5"></div>
+            </div>
+        </div>
+
+        <footer>© 2026 销售数据分析看板 · 数据来源：Excel销售数据表</footer>
+    </div>
+
+    <script>
+        const data = [
+            {m:'2026-09',r:'华东',s:285,o:1240,g:8},
+            {m:'2026-09',r:'华南',s:231,o:980,g:5},
+            {m:'2026-09',r:'华北',s:198,o:870,g:2},
+            {m:'2026-09',r:'西南',s:132,o:610,g:11},
+            {m:'2026-10',r:'华东',s:301,o:1310,g:9},
+            {m:'2026-10',r:'华南',s:248,o:1010,g:6},
+            {m:'2026-10',r:'华北',s:205,o:900,g:3},
+            {m:'2026-10',r:'西南',s:141,o:650,g:10},
+            {m:'2026-11',r:'华东',s:320,o:1380,g:9},
+            {m:'2026-11',r:'华南',s:260,o:1060,g:7},
+            {m:'2026-11',r:'华北',s:210,o:920,g:3},
+            {m:'2026-11',r:'西南',s:150,o:690,g:12}
+        ];
+        const months = ['2026-09','2026-10','2026-11'];
+        const regions = ['华东','华南','华北','西南'];
+        const colors = ['#00d4ff','#4ade80','#facc15','#f472b6'];
+
+        const totalSales = data.reduce((a,d)=>a+d.s,0);
+        const totalOrders = data.reduce((a,d)=>a+d.o,0);
+        const avgGrowth = (data.reduce((a,d)=>a+d.g,0)/data.length).toFixed(1);
+        const avgPrice = (totalSales*10000/totalOrders).toFixed(0);
+        document.getElementById('kpi1').textContent = totalSales;
+        document.getElementById('kpi2').textContent = totalOrders.toLocaleString();
+        document.getElementById('kpi3').textContent = avgGrowth + '%';
+        document.getElementById('kpi4').textContent = avgPrice;
+
+        const base = {backgroundColor:'transparent', textStyle:{color:'#a8c5d8'}, tooltip:{trigger:'axis'}, grid:{left:'3%',right:'4%',bottom:'3%',containLabel:true}};
+
+        const charts = [];
+        function mk(id, option){ const c = echarts.init(document.getElementById(id)); c.setOption(option); charts.push(c); }
+
+        function initCharts() {
+            if (typeof echarts === 'undefined') { setTimeout(initCharts, 100); return; }
+
+            mk('chart1', {...base,
+                legend:{data:regions,textStyle:{color:'#a8c5d8'},top:0},
+                xAxis:{type:'category',data:months,axisLine:{lineStyle:{color:'#5a7184'}}},
+                yAxis:{type:'value',splitLine:{lineStyle:{color:'rgba(255,255,255,0.08)'}}},
+                color:colors,
+                series:regions.map(r=>({name:r,type:'line',smooth:true,symbolSize:8,
+                    data:months.map(m=>data.find(d=>d.m===m&&d.r===r).s),
+                    areaStyle:{opacity:0.12},lineStyle:{width:3}}))
+            });
+
+            mk('chart2', {...base,
+                legend:{data:regions,textStyle:{color:'#a8c5d8'},top:0},
+                xAxis:{type:'category',data:months,axisLine:{lineStyle:{color:'#5a7184'}}},
+                yAxis:{type:'value',splitLine:{lineStyle:{color:'rgba(255,255,255,0.08)'}}},
+                color:colors,
+                series:regions.map(r=>({name:r,type:'bar',stack:'total',barWidth:'40%',
+                    data:months.map(m=>data.find(d=>d.m===m&&d.r===r).o)}))
+            });
+
+            mk('chart3', {backgroundColor:'transparent',textStyle:{color:'#a8c5d8'},
+                tooltip:{trigger:'item',formatter:'{b}<br/>占比：{d}%'},
+                legend:{bottom:0,textStyle:{color:'#a8c5d8'}},
+                color:['#00d4ff','#4ade80','#facc15'],
+                series:[{type:'pie',radius:['42%','68%'],center:['50%','45%'],
+                    label:{color:'#a8c5d8',formatter:'{b}\n{d}%'},
+                    data:[{name:'A 类（主力）',value:45},{name:'B 类（成长）',value:35},{name:'C 类（新品试用）',value:20}]}]
+            });
+
+            mk('chart4', {...base,
+                legend:{data:regions,textStyle:{color:'#a8c5d8'},top:0},
+                xAxis:{type:'category',data:months,axisLine:{lineStyle:{color:'#5a7184'}}},
+                yAxis:{type:'value',axisLabel:{formatter:'{value}%'},splitLine:{lineStyle:{color:'rgba(255,255,255,0.08)'}}},
+                color:colors,
+                series:regions.map(r=>({name:r,type:'bar',barGap:0,barWidth:'18%',
+                    itemStyle:{borderRadius:[4,4,0,0]},
+                    data:months.map(m=>data.find(d=>d.m===m&&d.r===r).g)}))
+            });
+
+            const nov = data.filter(d=>d.m==='2026-11');
+            mk('chart5', {...base,
+                legend:{data:['销售额（万元）','客单价（元）'],textStyle:{color:'#a8c5d8'},top:0},
+                xAxis:{type:'category',data:nov.map(d=>d.r),axisLine:{lineStyle:{color:'#5a7184'}}},
+                yAxis:[{type:'value',name:'万元',nameTextStyle:{color:'#8ba3b8'},splitLine:{lineStyle:{color:'rgba(255,255,255,0.08)'}}},
+                       {type:'value',name:'元',nameTextStyle:{color:'#8ba3b8'},splitLine:{show:false}}],
+                series:[
+                    {name:'销售额（万元）',type:'bar',barWidth:'35%',itemStyle:{color:'#00d4ff',borderRadius:[4,4,0,0]},data:nov.map(d=>d.s)},
+                    {name:'客单价（元）',type:'line',yAxisIndex:1,symbolSize:10,lineStyle:{width:3,color:'#facc15'},itemStyle:{color:'#facc15'},data:nov.map(d=>(d.s*10000/d.o).toFixed(0))}
+                ]
+            });
+        }
+
+        window.addEventListener('resize', () => charts.forEach(c => c.resize()));
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initCharts);
+        } else {
+            initCharts();
+        }
+    </script>
+</body>
+</html>
