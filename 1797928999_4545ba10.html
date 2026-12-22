@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>暖通设备企业 · 年度进货数据看板</title>
+    <script src="https://registry.npmmirror.com/echarts/5.5.0/files/dist/echarts.min.js"></script>
+    <script>
+        // ECharts 加载失败备用方案
+        if (typeof echarts === 'undefined') {
+            document.write('<script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"><\/script>');
+        }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #f5f7fb;
+            font-family: 'Inter', 'Segoe UI', 'Roboto', system-ui, sans-serif;
+            padding: 24px 20px;
+            color: #1e293b;
+        }
+
+        .dashboard-container {
+            max-width: 1440px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* 头部区域 */
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 4px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 16px;
+        }
+
+        .title-section h1 {
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: #0f172a;
+            line-height: 1.2;
+        }
+
+        .title-section .subtitle {
+            font-size: 15px;
+            color: #64748b;
+            margin-top: 6px;
+            font-weight: 400;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .subtitle .badge {
+            background: #eef2ff;
+            color: #4f46e5;
+            padding: 2px 10px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .year-tag {
+            background-color: #ffffff;
+            border-radius: 40px;
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: 500;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+            color: #334155;
+            border: 1px solid #e9eef3;
+        }
+
+        .year-tag i {
+            font-style: normal;
+            color: #4f46e5;
+            font-weight: 600;
+        }
+
+        /* KPI 卡片区 */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        .kpi-card {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 20px 18px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+            border: 1px solid #f1f5f9;
+            transition: transform 0.1s, box-shadow 0.2s;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .kpi-card:hover {
+            box-shadow: 0 12px 24px -8px rgba(79, 70, 229, 0.12);
+            border-color: #d9e2ef;
+        }
+
+        .kpi-label {
+            font-size: 14px;
+            color: #64748b;
+            letter-spacing: 0.2px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .kpi-label span {
+            background: #f1f5f9;
+            border-radius: 12px;
+            padding: 1px 8px;
+            font-size: 11px;
+            color: #475569;
+        }
+
+        .kpi-value {
+            font-size: 34px;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.2;
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+        }
+
+        .kpi-unit {
+            font-size: 15px;
+            font-weight: 400;
+            color: #64748b;
+            margin-left: 2px;
+        }
+
+        .kpi-trend {
+            font-size: 13px;
+            color: #10b981;
+            background: #ecfdf5;
+            padding: 2px 8px;
+            border-radius: 30px;
+            display: inline-block;
+            width: fit-content;
+        }
+
+        .kpi-trend.negative {
+            color: #ef4444;
+            background: #fef2f2;
+        }
+
+        /* 图表主区域 */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .chart-card {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 20px 18px 12px 18px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+            border: 1px solid #f1f5f9;
+            display: flex;
+            flex-direction: column;
+            transition: box-shadow 0.2s;
+        }
+
+        .chart-card:hover {
+            box-shadow: 0 10px 20px -8px rgba(0, 0, 0, 0.06);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding: 0 4px;
+        }
+
+        .chart-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .chart-header h3 i {
+            color: #4f46e5;
+            font-style: normal;
+            font-size: 18px;
+        }
+
+        .chart-hint {
+            font-size: 12px;
+            color: #94a3b8;
+            background: #f8fafc;
+            padding: 4px 10px;
+            border-radius: 40px;
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 240px;
+            flex-shrink: 0;
+        }
+
+        .chart-container-lg {
+            height: 300px;
+        }
+
+        /* 全宽的特殊图表区域 */
+        .full-width-chart {
+            grid-column: span 2;
+        }
+
+        .table-wrapper {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 20px 18px 12px 18px;
+            border: 1px solid #f1f5f9;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            min-width: 700px;
+        }
+
+        th {
+            text-align: left;
+            padding: 12px 10px;
+            background-color: #f8fafc;
+            color: #475569;
+            font-weight: 500;
+            font-size: 13px;
+            border-bottom: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 10px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #1e293b;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background-color: #f8fcff;
+        }
+
+        .highlight {
+            font-weight: 600;
+            color: #4f46e5;
+        }
+
+        /* 页脚 */
+        .footer-note {
+            text-align: right;
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #edf2f7;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1024px) {
+            .kpi-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .full-width-chart {
+                grid-column: span 1;
+            }
+            
+            .chart-container {
+                height: 220px;
+            }
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 16px 12px;
+            }
+
+            .kpi-grid {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .title-section h1 {
+                font-size: 22px;
+            }
+
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+
+            .kpi-value {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- 头部 -->
+        <div class="header">
+            <div class="title-section">
+                <h1>📊 暖通设备企业 · 进货全景看板</h1>
+                <div class="subtitle">
+                    <span>2024-2025 年度各公司进货量分析</span>
+                    <span class="badge">数据更新至2025年12月</span>
+                </div>
+            </div>
+            <div class="year-tag">
+                <i>●</i> 2024&nbsp;&nbsp;·&nbsp;&nbsp;2025
+            </div>
+        </div>
+
+        <!-- KPI卡片 -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">总进货量(两年) <span>汇总</span></div>
+                <div class="kpi-value">600<span class="kpi-unit">台</span></div>
+                <div class="kpi-trend">📈 同比 +51%</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">2024年进货量</div>
+                <div class="kpi-value">398<span class="kpi-unit">台</span></div>
+                <div class="kpi-trend">占总量 66.3%</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">2025年进货量</div>
+                <div class="kpi-value">202<span class="kpi-unit">台</span></div>
+                <div class="kpi-trend negative">同比 -49.2%</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">合作公司数</div>
+                <div class="kpi-value">57<span class="kpi-unit">家</span></div>
+                <div class="kpi-trend">头部5家占比 45%</div>
+            </div>
+        </div>
+
+        <!-- 图表区域 (2列) -->
+        <div class="charts-grid">
+            <!-- 月度趋势折线图 -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3><i>📅</i> 月度进货趋势</h3>
+                    <span class="chart-hint">2024 vs 2025</span>
+                </div>
+                <div id="trendChart" class="chart-container"></div>
+            </div>
+
+            <!-- 公司排名柱状图 (Top 10) -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3><i>🏢</i> 进货量 TOP10 公司</h3>
+                    <span class="chart-hint">两年合计</span>
+                </div>
+                <div id="rankChart" class="chart-container"></div>
+            </div>
+
+            <!-- 季度分布饼图 (2024/2025对比) 用南丁格尔玫瑰图代替 -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3><i>📊</i> 2024 月度占比</h3>
+                    <span class="chart-hint">5月-12月</span>
+                </div>
+                <div id="pieChart2024" class="chart-container"></div>
+            </div>
+
+            <!-- 2025年月度占比 -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3><i>📊</i> 2025 月度占比</h3>
+                    <span class="chart-hint">1月-6月</span>
+                </div>
+                <div id="pieChart2025" class="chart-container"></div>
+            </div>
+
+            <!-- 全宽：公司对比（头部12家公司柱线混合） -->
+            <div class="chart-card full-width-chart">
+                <div class="chart-header">
+                    <h3><i>📈</i> 主要公司两年进货量对比 & 总计</h3>
+                    <span class="chart-hint">2024 · 2025 · 总计</span>
+                </div>
+                <div id="mixedChart" class="chart-container-lg"></div>
+            </div>
+
+            <!-- 表格区域: 详细数据摘要（TOP8公司） -->
+            <div class="table-wrapper full-width-chart">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <h3 style="font-size: 16px; font-weight: 600; color: #0f172a;">📋 重点合作公司明细</h3>
+                    <span style="font-size: 12px; color: #94a3b8;">单位：台</span>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>公司名称</th>
+                            <th>2024年</th>
+                            <th>2025年</th>
+                            <th>总计</th>
+                            <th>2024占比</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dataTableBody">
+                        <!-- 动态生成，但为保证结构，用静态数据填充以便优雅降级 -->
+                    </tbody>
+                </table>
+                <div class="footer-note">* 仅展示进货量排名前8的公司 | 数据基于进货台账</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ---------- 原始数据整理 ----------
+            // 公司列表 + 2024合计 + 2025合计 + 总计 (按总计降序)
+            const companies = [
+                { name: '方程', y2024: 78, y2025: 0, total: 78 },
+                { name: '江苏十三城科技有限公司', y2024: 61, y2025: 10, total: 71 },
+                { name: '南京约格商贸有限公司', y2024: 43, y2025: 8, total: 51 },
+                { name: '南京实开冷暖设备有限公司（刘威）', y2024: 23, y2025: 18, total: 41 },
+                { name: '苏安宝', y2024: 27, y2025: 9, total: 36 },
+                { name: '南京程美冷暖设备有限公司', y2024: 18, y2025: 15, total: 33 },
+                { name: '南京华威王华忠', y2024: 11, y2025: 22, total: 33 },
+                { name: '南京燕兴能源科技有限公司', y2024: 21, y2025: 9, total: 30 },
+                { name: '南京悦想家冷暖设备有限公司', y2024: 15, y2025: 10, total: 25 },
+                { name: '江苏千行环境工程有限公司（孙祥）', y2024: 16, y2025: 4, total: 20 },
+                { name: '南京沐卡暖通工程有限公司（葛瑞）', y2024: 5, y2025: 11, total: 16 },
+                { name: '南京乐宇机电设备有限公司', y2024: 8, y2025: 3, total: 11 },
+                { name: '南京迪优冷暖设备有限公司', y2024: 4, y2025: 7, total: 11 },
+                { name: '南京艾尚冷暖设备有限公司胡成龙', y2024: 0, y2025: 11, total: 11 },
+                { name: '南京汇暖佳冷暖设备有限公司', y2024: 10, y2025: 1, total: 11 },
+                { name: '南京隽逸机电设备有限公司', y2024: 4, y2025: 4, total: 8 },
+                { name: '南京云樵机电设备有限公司', y2024: 3, y2025: 5, total: 8 },
+                { name: '刘富银', y2024: 2, y2025: 6, total: 8 },
+                { name: '金特威工程设备（南京）有限公司', y2024: 5, y2025: 2, total: 7 },
+                { name: '南京名川能源科技有限公司', y2024: 7, y2025: 0, total: 7 },
+                { name: '南京元俱科技工程有限公司', y2024: 0, y2025: 7, total: 7 },
+                { name: '张鹏江苏天净淳环保科技有限公司', y2024: 3, y2025: 4, total: 7 },
+                { name: '沈晨', y2024: 2, y2025: 5, total: 7 },
+                { name: '南京嘉畅环境工程有限公司', y2024: 4, y2025: 3, total: 7 }
+            ];
+
+            // 月度数据（2024年: 4月~12月，2025年: 1月~12月）
+            const months2024 = ['4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+            const data2024 = [0, 31, 29, 14, 38, 72, 48, 76, 90];
+            const months2025 = ['1月', '2月', '3月', '4月', '5月', '6月'];
+            const data2025 = [21, 63, 28, 28, 23, 39];  // 7月~12月均为0，但趋势图显示到6月
+
+            // 用于表格展示的前8个公司
+            const top8 = companies.slice(0, 8);
+
+            // 表格渲染
+            const tbody = document.getElementById('dataTableBody');
+            if (tbody) {
+                top8.forEach(item => {
+                    const ratio = item.total > 0 ? ((item.y2024 / item.total) * 100).toFixed(1) : '0.0';
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${item.name}</td>
+                        <td>${item.y2024}</td>
+                        <td>${item.y2025}</td>
+                        <td class="highlight">${item.total}</td>
+                        <td>${ratio}%</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+
+            // ---------- ECharts 初始化函数 ----------
+            function initCharts() {
+                if (typeof echarts === 'undefined') {
+                    setTimeout(initCharts, 150);
+                    return;
+                }
+
+                // 公共颜色
+                const colorPalette = ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#f97316'];
+
+                // 1. 月度趋势折线图 (2024 & 2025)
+                const trendChart = echarts.init(document.getElementById('trendChart'));
+                trendChart.setOption({
+                    color: ['#4f46e5', '#10b981'],
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: { type: 'shadow' },
+                        valueFormatter: (value) => value + ' 台'
+                    },
+                    legend: {
+                        data: ['2024年', '2025年'],
+                        bottom: 0,
+                        icon: 'roundRect',
+                        itemWidth: 10,
+                        itemHeight: 10,
+                        textStyle: { fontSize: 12, color: '#475569' }
+                    },
+                    grid: {
+                        left: '6%',
+                        right: '5%',
+                        top: '12%',
+                        bottom: '18%',
+                        containLabel: true
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: months2024,
+                        axisLabel: { fontSize: 11, color: '#64748b' },
+                        axisLine: { lineStyle: { color: '#e2e8f0' } }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        splitLine: { lineStyle: { color: '#f1f5f9' } },
+                        axisLabel: { fontSize: 11, color: '#64748b' }
+                    },
+                    series: [
+                        {
+                            name: '2024年',
+                            type: 'line',
+                            smooth: true,
+                            symbol: 'circle',
+                            symbolSize: 6,
+                            lineStyle: { width: 3, color: '#4f46e5' },
+                            areaStyle: { color: 'rgba(79, 70, 229, 0.06)' },
+                            data: data2024
+                        },
+                        {
+                            name: '2025年',
+                            type: 'line',
+                            smooth: true,
+                            symbol: 'circle',
+                            symbolSize: 6,
+                            lineStyle: { width: 3, color: '#10b981' },
+                            areaStyle: { color: 'rgba(16, 185, 129, 0.06)' },
+                            // 2025年只有1-6月有数据，为了x轴对齐，后面补空
+                            data: [21, 63, 28, 28, 23, 39, null, null, null]
+                        }
+                    ]
+                });
+
+                // 2. 公司排名柱状图 Top10 (横向柱状图更清晰)
+                const rankChart = echarts.init(document.getElementById('rankChart'));
+                const top10 = companies.slice(0, 10);
+                rankChart.setOption({
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: { type: 'shadow' },
+                        valueFormatter: (value) => value + ' 台'
+                    },
+                    grid: {
+                        left: '22%',
+                        right: '6%',
+                        top: '8%',
+                        bottom: '8%',
+                        containLabel: true
+                    },
+                    xAxis: {
+                        type: 'value',
+                        splitLine: { lineStyle: { color: '#f1f5f9' } },
+                        axisLabel: { fontSize: 11, color: '#64748b' }
+                    },
+                    yAxis: {
+                        type: 'category',
+                        data: top10.map(item => item.name.length > 8 ? item.name.slice(0, 7) + '…' : item.name),
+                        axisLabel: {
+                            fontSize: 11,
+                            color: '#334155',
+                            width: 100,
+                            overflow: 'truncate'
+                        },
+                        axisLine: { show: false },
+                        axisTick: { show: false }
+                    },
+                    series: [
+                        {
+                            name: '总进货量',
+                            type: 'bar',
+                            data: top10.map(item => item.total),
+                            barWidth: 14,
+                            itemStyle: {
+                                borderRadius: [0, 6, 6, 0],
+                                color: {
+                                    type: 'linear',
+                                    x: 0, y: 0, x2: 1, y2: 0,
+                                    colorStops: [
+                                        { offset: 0, color: '#818cf8' },
+                                        { offset: 1, color: '#4f46e5' }
+                                    ]
+                                }
+                            },
+                            label: {
+                                show: true,
+                                position: 'right',
+                                fontSize: 11,
+                                color: '#1e293b',
+                                formatter: '{c}'
+                            }
+                        }
+                    ]
+                });
+
+                // 3. 2024年月度占比饼图 (南丁格尔玫瑰)
+                const pie2024 = echarts.init(document.getElementById('pieChart2024'));
+                pie2024.setOption({
+                    color: colorPalette,
+                    tooltip: {
+                        trigger: 'item',
+                        formatter: '{b}: {c} 台 ({d}%)'
+                    },
+                    legend: {
+                        orient: 'vertical',
+                        right: 0,
+                        top: 'center',
+                        textStyle: { fontSize: 11, color: '#475569' },
+                        itemWidth: 8,
+                        itemHeight: 8
+                    },
+                    series: [
+                        {
+                            name: '2024年月度',
+                            type: 'pie',
+                            radius: ['45%', '70%'],
+                            center: ['38%', '50%'],
+                            avoidLabelOverlap: true,
+                            itemStyle: {
+                                borderRadius: 6,
+                                borderColor: '#fff',
+                                borderWidth: 2
+                            },
+                            label: { show: false },
+                            emphasis: {
+                                label: { show: true, fontSize: 12, fontWeight: 'bold' }
+                            },
+                            data: months2024.map((m, idx) => ({ name: m, value: data2024[idx] }))
+                        }
+                    ]
+                });
+
+                // 4. 2025年月度占比饼图 (1-6月)
+                const pie2025 = echarts.init(document.getElementById('pieChart2025'));
+                pie2025.setOption({
+                    color: colorPalette.slice(2),
+                    tooltip: {
+                        trigger: 'item',
+                        formatter: '{b}: {c} 台 ({d}%)'
+                    },
+                    legend: {
+                        orient: 'vertical',
+                        right: 0,
+                        top: 'center',
+                        textStyle: { fontSize: 11, color: '#475569' },
+                        itemWidth: 8,
+                        itemHeight: 8
+                    },
+                    series: [
+                        {
+                            name: '2025年月度',
+                            type: 'pie',
+                            radius: ['45%', '70%'],
+                            center: ['38%', '50%'],
+                            avoidLabelOverlap: true,
+                            itemStyle: {
+                                borderRadius: 6,
+                                borderColor: '#fff',
+                                borderWidth: 2
+                            },
+                            label: { show: false },
+                            emphasis: {
+                                label: { show: true, fontSize: 12, fontWeight: 'bold' }
+                            },
+                            data: months2025.map((m, idx) => ({ name: m, value: data2025[idx] }))
+                        }
+                    ]
+                });
+
+                // 5. 混合图: 主要公司(前12) 2024 & 2025 柱状 + 总计折线
+                const mixedChart = echarts.init(document.getElementById('mixedChart'));
+                const mixedCompanies = companies.slice(0, 12);
+                mixedChart.setOption({
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: { type: 'shadow' },
+                        valueFormatter: (value) => value + ' 台'
+                    },
+                    legend: {
+                        data: ['2024年', '2025年', '两年总计'],
+                        bottom: 0,
+                        icon: 'roundRect',
+                        itemWidth: 10,
+                        itemHeight: 10,
+                        textStyle: { fontSize: 12, color: '#475569' }
+                    },
+                    grid: {
+                        left: '7%',
+                        right: '5%',
+                        top: '12%',
+                        bottom: '18%',
+                        containLabel: true
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: mixedCompanies.map(item => item.name.length > 9 ? item.name.slice(0, 8) + '…' : item.name),
+                        axisLabel: {
+                            fontSize: 10,
+                            color: '#475569',
+                            rotate: 15,
+                            interval: 0,
+                            width: 70,
+                            overflow: 'truncate'
+                        },
+                        axisLine: { lineStyle: { color: '#e2e8f0' } }
+                    },
+                    yAxis: [
+                        {
+                            type: 'value',
+                            name: '进货量 (台)',
+                            nameTextStyle: { fontSize: 11, color: '#64748b' },
+                            splitLine: { lineStyle: { color: '#f1f5f9' } },
+                            axisLabel: { fontSize: 11, color: '#64748b' }
+                        }
+                    ],
+                    series: [
+                        {
+                            name: '2024年',
+                            type: 'bar',
+                            barWidth: 12,
+                            data: mixedCompanies.map(item => item.y2024),
+                            itemStyle: { borderRadius: [4, 4, 0, 0], color: '#4f46e5' },
+                            label: { show: false }
+                        },
+                        {
+                            name: '2025年',
+                            type: 'bar',
+                            barWidth: 12,
+                            data: mixedCompanies.map(item => item.y2025),
+                            itemStyle: { borderRadius: [4, 4, 0, 0], color: '#10b981' },
+                            label: { show: false }
+                        },
+                        {
+                            name: '两年总计',
+                            type: 'line',
+                            smooth: true,
+                            symbol: 'circle',
+                            symbolSize: 8,
+                            lineStyle: { width: 3, color: '#f59e0b' },
+                            itemStyle: { color: '#f59e0b' },
+                            data: mixedCompanies.map(item => item.total),
+                            label: {
+                                show: true,
+                                position: 'top',
+                                fontSize: 10,
+                                color: '#b45309',
+                                backgroundColor: '#fff7ed',
+                                padding: [2, 6],
+                                borderRadius: 10
+                            }
+                        }
+                    ]
+                });
+
+                // 响应式处理
+                window.addEventListener('resize', () => {
+                    trendChart.resize();
+                    rankChart.resize();
+                    pie2024.resize();
+                    pie2025.resize();
+                    mixedChart.resize();
+                });
+            }
+
+            // 启动图表初始化
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initCharts);
+            } else {
+                initCharts();
+            }
+        })();
+    </script>
+</body>
+</html>
